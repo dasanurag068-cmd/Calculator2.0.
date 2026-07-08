@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>Ank Calculator</title>
+
+<!-- PWA -->
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#16181c">
+
+<!-- iOS home-screen support -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ank">
+<link rel="apple-touch-icon" href="./icon-192.png">
+
+<!-- Android / general icon -->
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600&display=swap');
+
+  :root{
+    --bg: #16181c;
+    --panel: #1e2126;
+    --display-bg: #0f1113;
+    --text-main: #eef0f2;
+    --text-dim: #7c8390;
+    --amber: #e8a446;
+    --key-bg: #262a31;
+    --key-bg-hover: #2d323a;
+    --key-op: #2b2620;
+  }
+
+  *{ box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body{
+    height: 100%;
+    margin: 0;
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Space Grotesk', sans-serif;
+    overscroll-behavior: none;
+    user-select: none;
+  }
+
+  .calc{
+    width: 100%;
+    max-width: 360px;
+    height: 100%;
+    max-height: 720px;
+    background: var(--panel);
+    border-radius: 0;
+    padding: 18px;
+    padding-top: max(18px, env(safe-area-inset-top));
+    padding-bottom: max(18px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+  }
+
+  @media (min-width: 420px) and (min-height: 760px){
+    .calc{
+      height: auto;
+      max-height: none;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.04);
+    }
+  }
+
+  .brand{
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 4px 6px 14px;
+    flex-shrink: 0;
+  }
+
+  .brand-name{
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  .brand-mark{
+    font-size: 11px;
+    color: var(--amber);
+    letter-spacing: 0.1em;
+  }
+
+  .display{
+    background: var(--display-bg);
+    border-radius: 14px;
+    padding: 22px 18px 18px;
+    margin-bottom: 16px;
+    text-align: right;
+    overflow: hidden;
+    position: relative;
+    border: 1px solid rgba(255,255,255,0.03);
+    flex-shrink: 0;
+  }
+
+  .display-expr{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--text-dim);
+    min-height: 16px;
+    white-space: nowrap;
+    overflow-x: auto;
+    letter-spacing: 0.02em;
+  }
+
+  .display-value{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 40px;
+    font-weight: 500;
+    color: var(--text-main);
+    margin-top: 6px;
+    white-space: nowrap;
+    overflow-x: auto;
+    letter-spacing: 0.01em;
+  }
+
+  .keys{
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    flex: 1;
+  }
+
+  button{
+    border: none;
+    border-radius: 12px;
+    height: 100%;
+    min-height: 52px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--text-main);
+    background: var(--key-bg);
+    cursor: pointer;
+    transition: background 0.12s ease, transform 0.06s ease;
+  }
+
+  button:active{
+    transform: scale(0.96);
+  }
+
+  button:hover{
+    background: var(--key-bg-hover);
+  }
+
+  .op{
+    background: var(--key-op);
+    color: var(--amber);
+    font-weight: 600;
+  }
+
+  .op:hover{
+    background: #362e21;
+  }
+
+  .fn{
+    color: var(--text-dim);
+    font-size: 16px;
+  }
+
+  .zero{
+    grid-column: span 2;
+    width: 100%;
+  }
+
+  .equals{
+    background: var(--amber);
+    color: #1a1408;
+    font-weight: 700;
+  }
+
+  .equals:hover{
+    background: #f0b459;
+  }
+
+  .flash .display-value{
+    color: var(--amber);
+  }
+</style>
+</head>
+<body>
+
+<div class="calc">
+  <div class="brand">
+    <span class="brand-name">Ank</span>
+    <span class="brand-mark">01</span>
+  </div>
+
+  <div class="display" id="display">
+    <div class="display-expr" id="expr">&nbsp;</div>
+    <div class="display-value" id="value">0</div>
+  </div>
+
+  <div class="keys">
+    <button class="fn" data-action="clear">AC</button>
+    <button class="fn" data-action="negate">+/−</button>
+    <button class="fn" data-action="percent">%</button>
+    <button class="op" data-op="÷">÷</button>
+
+    <button data-num="7">7</button>
+    <button data-num="8">8</button>
+    <button data-num="9">9</button>
+    <button class="op" data-op="×">×</button>
+
+    <button data-num="4">4</button>
+    <button data-num="5">5</button>
+    <button data-num="6">6</button>
+    <button class="op" data-op="−">−</button>
+
+    <button data-num="1">1</button>
+    <button data-num="2">2</button>
+    <button data-num="3">3</button>
+    <button class="op" data-op="+">+</button>
+
+    <button class="zero" data-num="0">0</button>
+    <button data-action="decimal">.</button>
+    <button class="equals" data-action="equals">=</button>
+  </div>
+</div>
+
+<script>
+  const exprEl = document.getElementById('expr');
+  const valueEl = document.getElementById('value');
+  const displayEl = document.getElementById('display');
+
+  let current = '0';
+  let previous = null;
+  let operator = null;
+  let justEvaluated = false;
+  let startFresh = true;
+
+  function formatNumber(numStr){
+    if (numStr === 'Error') return numStr;
+    let [intPart, decPart] = numStr.split('.');
+    const neg = intPart.startsWith('-');
+    if (neg) intPart = intPart.slice(1);
+    intPart = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    let out = (neg ? '-' : '') + intPart;
+    if (decPart !== undefined) out += '.' + decPart;
+    return out;
+  }
+
+  function updateDisplay(){
+    valueEl.textContent = formatNumber(current);
+    if (operator && previous !== null){
+      exprEl.textContent = `${formatNumber(previous)} ${operator}`;
+    } else {
+      exprEl.textContent = '\u00A0';
+    }
+  }
+
+  function inputNumber(n){
+    if (justEvaluated){
+      current = n;
+      justEvaluated = false;
+    } else if (current === '0'){
+      current = n;
+    } else {
+      if (current.replace('-','').replace('.','').length >= 12) return;
+      current += n;
+    }
+    updateDisplay();
+  }
+
+  function inputNumberWrapped(n){
+    if (startFresh && operator){
+      current = n;
+      startFresh = false;
+      justEvaluated = false;
+      updateDisplay();
+      return;
+    }
+    inputNumber(n);
+  }
+
+  function inputDecimal(){
+    if (startFresh && operator){
+      current = '0.';
+      startFresh = false;
+      justEvaluated = false;
+      updateDisplay();
+      return;
+    }
+    if (justEvaluated){
+      current = '0.';
+      justEvaluated = false;
+    } else if (!current.includes('.')){
+      current += '.';
+    }
+    updateDisplay();
+  }
+
+  function compute(a, b, op){
+    a = parseFloat(a);
+    b = parseFloat(b);
+    let result;
+    switch(op){
+      case '+': result = a + b; break;
+      case '−': result = a - b; break;
+      case '×': result = a * b; break;
+      case '÷': result = b === 0 ? NaN : a / b; break;
+      default: return b;
+    }
+    if (isNaN(result) || !isFinite(result)) return 'Error';
+    result = Math.round((result + Number.EPSILON) * 1e10) / 1e10;
+    return result.toString();
+  }
+
+  function setOperator(op){
+    if (operator && previous !== null && !justEvaluated){
+      const result = compute(previous, current, operator);
+      previous = result;
+      current = result;
+    } else {
+      previous = current;
+    }
+    operator = op;
+    justEvaluated = false;
+    startFresh = true;
+    updateDisplay();
+  }
+
+  function equals(){
+    if (operator === null || previous === null) return;
+    const result = compute(previous, current, operator);
+    current = result;
+    operator = null;
+    previous = null;
+    justEvaluated = true;
+    startFresh = true;
+    updateDisplay();
+    flash();
+  }
+
+  function clearAll(){
+    current = '0';
+    previous = null;
+    operator = null;
+    justEvaluated = false;
+    startFresh = true;
+    updateDisplay();
+  }
+
+  function negate(){
+    if (current === '0') return;
+    current = current.startsWith('-') ? current.slice(1) : '-' + current;
+    updateDisplay();
+  }
+
+  function percent(){
+    current = (parseFloat(current) / 100).toString();
+    updateDisplay();
+  }
+
+  function flash(){
+    displayEl.classList.add('flash');
+    setTimeout(() => displayEl.classList.remove('flash'), 180);
+  }
+
+  document.querySelectorAll('[data-num]').forEach(btn => {
+    btn.addEventListener('click', () => inputNumberWrapped(btn.dataset.num));
+  });
+
+  document.querySelectorAll('[data-op]').forEach(btn => {
+    btn.addEventListener('click', () => setOperator(btn.dataset.op));
+  });
+
+  document.querySelector('[data-action="decimal"]').addEventListener('click', inputDecimal);
+  document.querySelector('[data-action="clear"]').addEventListener('click', clearAll);
+  document.querySelector('[data-action="negate"]').addEventListener('click', negate);
+  document.querySelector('[data-action="percent"]').addEventListener('click', percent);
+  document.querySelector('[data-action="equals"]').addEventListener('click', equals);
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key >= '0' && e.key <= '9') inputNumberWrapped(e.key);
+    else if (e.key === '.') inputDecimal();
+    else if (e.key === '+') setOperator('+');
+    else if (e.key === '-') setOperator('−');
+    else if (e.key === '*') setOperator('×');
+    else if (e.key === '/') { e.preventDefault(); setOperator('÷'); }
+    else if (e.key === 'Enter' || e.key === '=') equals();
+    else if (e.key === 'Escape') clearAll();
+    else if (e.key === 'Backspace'){
+      if (current.length > 1) current = current.slice(0, -1);
+      else current = '0';
+      updateDisplay();
+    }
+    else if (e.key === '%') percent();
+  });
+
+  updateDisplay();
+
+  // Register service worker for offline use
+  if ('serviceWorker' in navigator){
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+    });
+  }
+</script>
+
+</body>
+</html>
